@@ -166,6 +166,10 @@ jobs:
           # Move the Android Auto menu entries to the ConnectedDrive / MINI Connected menu (state 50) — matches the CarPlay HUD plugin.
           python3 patch/menu_location.py out/androidauto/plugin --aa
           MOD="$MOD AA menu moved to ConnectedDrive/MINI Connected (state 50)."
+          # MINI: the HUD is drawn by 'AA HUD 고급설정' (AA_HUD_CUSTOM / AA_HUD_WIDE_VIEW): NBT-AAD's own Cluster & HUD settings are
+          # taken out of the menu and their flags cleared at install (clear-flags.txt, read by the installer app) — 2026-12-16
+          python3 tools/aa_no_hud.py out/androidauto/plugin out/androidauto
+          MOD="$MOD Cluster & HUD settings removed from the menu and switched off (the HUD is drawn by AA HUD 고급설정)."
           printf '%s\n' "$OUT" > out/androidauto/VERSION.txt
           # PolyForm Noncommercial: 라이선스 사본과 Required Notice 를 함께 배포
           gh api "repos/$UPSTREAM/contents/LICENSE.md?ref=$TAG" -H "Accept: application/vnd.github.raw" > out/androidauto/LICENSE.md
