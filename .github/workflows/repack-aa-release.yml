@@ -3,7 +3,7 @@ name: Repack Android Auto (NBT-AAD) -> release
 # Sq00ky/Supra-iDrive6-Android-Auto 의 공식 릴리스(nbt-aad + Releases.zip + pf_aa)를
 # 우리 앱 AA payload 포맷으로 재포장해 "aa-<태그>" 릴리스로 발행한다. 바이너리는 재빌드 없이 공식 그대로.
 # 기본으로 iDrive 메뉴를 한국어로 바꾼다(patch/ko_aa_texts.py: 텍스트 파일 + XML 고정 라벨, 재컴파일 없음).
-# 우리 버전(입력 version)으로 aa-<버전> 태그, 이름 'MINI Android Auto <버전> (<공식 태그>)'. 같은 버전이 있으면 멈춘다.
+# 우리 버전(입력 version)으로 aa-<버전> 태그, 이름 'MINI Android Auto <버전>'. 같은 버전이 있으면 멈춘다.
 #
 #   mini-aa-payload-<태그>.zip
 #     androidauto/nbt-aad, androidauto/pf_aa(있으면), androidauto/plugin/<플러그인 5개>,
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "우리 버전 (예: 1.0.0) — 릴리스 이름 'MINI Android Auto 1.0.0 (v1.9.133)', 태그 aa-1.0.0"
+        description: "우리 버전 (예: 1.0.0) — 릴리스 이름 'MINI Android Auto 1.0.0', 태그 aa-1.0.0"
         required: true
         default: "1.0.0"
       tag:
@@ -196,7 +196,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.rel.outputs.out }}
-          name: MINI Android Auto ${{ steps.rel.outputs.ver }} (${{ steps.rel.outputs.tag }})
+          name: MINI Android Auto ${{ steps.rel.outputs.ver }}
           prerelease: ${{ steps.rel.outputs.pre == 'true' }}
           make_latest: false
           body: |
