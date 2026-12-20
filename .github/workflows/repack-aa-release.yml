@@ -3,7 +3,7 @@ name: Repack Android Auto (NBT-AAD) -> release
 # Sq00ky/Supra-iDrive6-Android-Auto 의 공식 릴리스(nbt-aad + Releases.zip + pf_aa)를
 # 우리 앱 AA payload 포맷으로 재포장해 "aa-<태그>" 릴리스로 발행한다. 바이너리는 재빌드 없이 공식 그대로.
 # 기본으로 iDrive 메뉴를 한국어로 바꾼다(patch/ko_aa_texts.py: 텍스트 파일 + XML 고정 라벨, 재컴파일 없음).
-# 같은 태그가 이미 있으면 aa-<태그>-r2, -r3 … 으로 새로 발행한다(발행된 릴리스는 바꾸지 않음).
+# 우리 버전(입력 version)으로 aa-<버전> 태그, 이름 'MINI Android Auto <버전> (<공식 태그>)'. 같은 버전이 있으면 멈춘다.
 #
 #   mini-aa-payload-<태그>.zip
 #     androidauto/nbt-aad, androidauto/pf_aa(있으면), androidauto/plugin/<플러그인 5개>,
@@ -16,6 +16,10 @@ name: Repack Android Auto (NBT-AAD) -> release
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "우리 버전 (예: 1.0.0) — 릴리스 이름 'MINI Android Auto 1.0.0 (v1.9.133)', 태그 aa-1.0.0"
+        required: true
+        default: "1.0.0"
       tag:
         description: "공식 NBT-AAD 태그 (예: v1.9.124). 비우면 최신 정식 릴리스"
         required: false
@@ -60,6 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IN_TAG: ${{ github.event.inputs.tag }}
+          IN_VER: ${{ github.event.inputs.version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -74,11 +79,14 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "pre=$PRE" >> "$GITHUB_OUTPUT"
           { echo "title<<EOF"; echo "$TITLE"; echo "EOF"; } >> "$GITHUB_OUTPUT"
-          # 우리 태그: aa-<태그>, 이미 있으면 -r2, -r3 … (발행된 릴리스는 바꾸지 않는다)
-          OUT="aa-$TAG"; n=1
-          while gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OUT" >/dev/null 2>&1; do
-            n=$((n+1)); OUT="aa-$TAG-r$n"
-          done
+          # 2026-12-20 (the user): our own version — tag aa-<version>, name "MINI Android Auto <version> (<upstream tag>)".
+          # (Before: aa-<upstream tag>[-rN].) A version that already exists is refused: published releases are never changed.
+          [[ "$IN_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "버전은 1.0.0 처럼 숫자.숫자.숫자: $IN_VER"; exit 1; }
+          OUT="aa-$IN_VER"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$OUT" >/dev/null 2>&1; then
+            echo "$OUT 릴리스가 이미 있습니다 — 버전을 올려 주세요."; exit 1
+          fi
+          echo "ver=$IN_VER" >> "$GITHUB_OUTPUT"
           echo "out=$OUT" >> "$GITHUB_OUTPUT"
           echo "zip=mini-aa-payload-${OUT#aa-}.zip" >> "$GITHUB_OUTPUT"
           echo "upstream: $TAG (prerelease=$PRE) — $TITLE  →  $OUT"
@@ -188,7 +196,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.rel.outputs.out }}
-          name: MINI Android Auto ${{ steps.rel.outputs.out }} (NBT-AAD 공식 ${{ steps.rel.outputs.tag }}${{ github.event.inputs.korean == 'true' && ' · 한국어 메뉴' || '' }})
+          name: MINI Android Auto ${{ steps.rel.outputs.ver }} (${{ steps.rel.outputs.tag }})
           prerelease: ${{ steps.rel.outputs.pre == 'true' }}
           make_latest: false
           body: |
